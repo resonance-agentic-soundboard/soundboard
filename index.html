@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Resonance // Portable Soundboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- ================= TOP APP BAR ================= -->
+  <header class="app-header">
+    <div class="header-inner">
+      
+      <!-- Brand & Profile Title -->
+      <div class="brand-wrap">
+        <div class="brand-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <div class="brand-row">
+            <h1 class="brand-name">SOUNDBOARD</h1>
+            <span id="currentProfileBadge" class="brand-badge">Default VC</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Centered Search -->
+      <div class="controls-center">
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input 
+            type="text" 
+            id="searchInput" 
+            placeholder="Search sounds, tags or hotkeys... (Press '/' to focus)" 
+            class="search-input"
+          >
+          <button id="clearSearchBtn" class="search-clear-btn" title="Clear search">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Header Actions (Stack + Stop + Hamburger) -->
+      <div class="controls-right">
+        <!-- Overlap / Stack Mode Button -->
+        <button id="stackModeToggle" class="btn-toolbar" title="Toggle Overlap: When ON, sounds stack simultaneously. When OFF, each sound cuts off previous sound.">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="17 1 21 5 17 9"></polyline>
+            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+            <polyline points="7 23 3 19 7 15"></polyline>
+            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+          </svg>
+          <span>STACK:</span>
+          <span id="stackStatusText">CUT</span>
+          <span id="stackIndicatorDot" class="status-dot"></span>
+        </button>
+
+        <!-- Panic / Stop All Button (Dynamic Active State) -->
+        <button id="panicStopBtn" class="btn-toolbar btn-panic" title="Stop All Audio (Spacebar or ESC)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+          </svg>
+          <span>STOP</span>
+        </button>
+
+        <button id="botHeaderStatusPill" class="bot-status-pill" style="display: none;" title="Discord Bot Relay status — click to configure">
+          <span class="status-dot"></span>
+          <span id="botHeaderStatusText">BOT</span>
+        </button>
+
+        <div class="volume-pill" style="display: none;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <input id="masterVolSlider" type="range" min="0" max="1.5" step="0.02" value="1" class="volume-slider">
+          <span id="masterVolLabel" class="volume-label">100%</span>
+        </div>
+
+        <button id="hamburgerBtn" class="btn-icon" aria-label="Open menu" title="Open Soundboard Settings & Profiles">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ================= SUB-BAR / DUAL-TIER FILTERING SYSTEM ================= -->
+  <nav class="sub-bar">
+    <div class="sub-bar-inner">
+      <div class="filter-left-wrap">
+        <!-- Macro Category Pills Container -->
+        <div id="categoryContainer" class="categories-container">
+          <!-- Rendered dynamically: All, Memes, Reactions, Gaming, etc. -->
+        </div>
+
+        <!-- Facet Tag Filter Toggle Button -->
+        <button id="toggleTagTrayBtn" class="btn-tags-filter" title="Filter by sub-tags / descriptors">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+            <line x1="7" y1="7" x2="7.01" y2="7"></line>
+          </svg>
+          <span>Tags</span>
+          <span id="activeTagsBadge" class="tags-badge-count">0</span>
+        </button>
+      </div>
+
+      <div id="soundCountSummary" class="sound-count">Loading library...</div>
+    </div>
+  </nav>
+
+  <!-- Expandable Tag Filter Tray -->
+  <div id="tagFilterTray" class="tag-filter-tray">
+    <div class="tray-inner">
+      <div class="tray-header-row">
+        <div class="tray-search-box">
+          <input type="text" id="tagTraySearchInput" class="tray-search-input" placeholder="Search tags (e.g. Sandler, Scream, Short)...">
+        </div>
+        <div class="tray-actions">
+          <button id="clearTrayTagsBtn" class="btn-text-action" style="font-size: 11px; color: var(--danger);">Clear Tag Filters</button>
+          <button id="closeTagTrayBtn" class="btn-text-action" style="color: var(--text-dim); margin-left: 6px;">Done ✕</button>
+        </div>
+      </div>
+      <!-- Tag Facet Cloud -->
+      <div id="tagFacetCloud" class="tag-cloud">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Narrowing Filter Bar (Visible when 1+ tags are selected) -->
+  <div id="activeFiltersStrip" class="active-filters-strip">
+    <span class="active-filter-label">Active Tags:</span>
+    <div id="activeFilterChipsContainer" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;"></div>
+    <button id="resetAllFiltersBtn" class="clear-all-filters-btn">Clear all</button>
+  </div>
+
+  <!-- ================= MAIN CANVAS PANEL (EDGE-TO-EDGE GRID) ================= -->
+  <main class="main-canvas">
+    <div id="soundGrid" class="sound-grid">
+      <!-- Buttons dynamically rendered here -->
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="empty-state">
+      <div class="empty-icon">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+      </div>
+      <h3 id="emptyStateTitle" class="empty-title">Profile is empty</h3>
+      <p id="emptyStateDesc" class="empty-desc">This profile is a fresh sheet. Add existing sounds from your library or upload a new audio file.</p>
+      <div class="empty-actions">
+        <button id="emptyStateLibraryBtn" class="btn-secondary">Pick from Library</button>
+        <button id="emptyStateUploadBtn" class="btn-primary">Upload Audio File</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= TOAST NOTIFICATIONS ================= -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ================= HAMBURGER DRAWER MENU (Z-INDEX 40 & 50) ================= -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="drawerMenu" class="side-drawer">
+    <div class="drawer-header">
+      <div class="drawer-title-wrap">
+        <span class="drawer-dot"></span>
+        <h2 class="drawer-title">Soundboard Control</h2>
+      </div>
+      <button id="closeDrawerBtn" class="btn-icon">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body">
+      <!-- Actions -->
+      <button id="openUploadModalBtn" class="drawer-btn-primary">
+        <span style="display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Add Sounds / Manage
+        </span>
+        <span style="font-family: var(--font-mono); font-size: 10px; background: rgba(0,0,0,0.25); padding: 2px 6px; border-radius: 4px;">+ADD</span>
+      </button>
+
+      <button id="openSettingsModalBtn" class="drawer-btn-secondary">
+        <span style="display: flex; align-items: center; gap: 8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Settings & Routing
+        </span>
+        <span style="font-family: var(--font-mono); font-size: 10px; color: var(--text-dim);">CFG</span>
+      </button>
+
+      <!-- Profiles with Full Deletion & Creation -->
+      <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+          <div class="section-label">Soundboard Profiles</div>
+          <button id="showNewProfileBtn" class="btn-text-action">+ New Profile</button>
+        </div>
+
+        <div id="newProfileForm" style="display: none; margin-bottom: 10px;">
+          <div style="display: flex; gap: 6px;">
+            <input type="text" id="newProfileNameInput" class="form-input" placeholder="Profile name..." style="padding: 6px 10px; font-size: 12px;">
+            <button type="button" id="createProfileSubmitBtn" class="btn-primary" style="padding: 6px 12px; font-size: 12px;">Add</button>
+            <button type="button" id="cancelProfileSubmitBtn" class="btn-secondary" style="padding: 6px 10px; font-size: 12px;">✕</button>
+          </div>
+        </div>
+
+        <div id="profileList"></div>
+      </div>
+
+      <!-- Backup / Storage (Portable ZIP archives + legacy JSON import) -->
+      <div>
+        <div class="section-label" style="margin-bottom: 8px;">Data &amp; Backup</div>
+        <button id="exportDataBtn" class="data-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Export Library (.zip)
+        </button>
+        <label class="data-btn" style="cursor: pointer;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          Import Library (.zip / .json)
+          <input type="file" id="importDataInput" accept=".zip,.json" style="display: none;">
+        </label>
+        <button id="resetDemoBtn" class="data-btn btn-reset">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+          Reset to Factory Sound Pack
+        </button>
+      </div>
+
+      <!-- Info Box -->
+      <div class="host-badge-box">
+        <div class="host-row">
+          <span>HOST:</span>
+          <span>Self-Hosted / Browser</span>
+        </div>
+        <div class="host-row">
+          <span>AUDIO:</span>
+          <span id="drawerRoutingModeBadge" style="color: var(--brand);">Local (VoiceMeeter)</span>
+        </div>
+        <div class="host-row">
+          <span>HOTKEYS:</span>
+          <span>Enabled (0-9, /)</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= ADD SOUND / LIBRARY MODAL (Z-INDEX 100) ================= -->
+  <div id="uploadModal" class="modal-container">
+    <div class="modal-backdrop" id="uploadModalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="modal-title" id="soundModalHeaderTitle">Manage Sounds</h3>
+            <p class="modal-sub" id="soundModalHeaderSub">Add sounds to the active profile or upload new audio</p>
+          </div>
+        </div>
+        <button id="closeUploadModalBtn" class="btn-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Tabs: Upload vs Pick from Master Library -->
+      <div class="modal-tabs">
+  	<button id="tabUploadBtn" type="button" class="modal-tab-btn active">Upload Audio File</button>
+  	<button id="tabYoutubeBtn" type="button" class="modal-tab-btn">YouTube URL</button>
+  	<button id="tabLibraryBtn" type="button" class="modal-tab-btn">Pick from Master Library (<span id="libraryTotalCount">0</span>)</button>
+</div>
+
+      <!-- TAB 1: UPLOAD FORM -->
+      <form id="uploadForm">
+        <div class="modal-body">
+          <!-- Dropzone -->
+          <div class="form-group">
+            <label class="form-label">Audio File (MP3, WAV, OGG, M4A, WEBM)</label>
+            <div id="fileDropzone" class="dropzone">
+              <input type="file" id="soundFileInput" accept="audio/*" style="display: none;">
+              <div id="dropzoneEmpty" class="dropzone-empty">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M9 18V5l12-2v13"></path>
+                  <circle cx="6" cy="18" r="3"></circle>
+                  <circle cx="18" cy="16" r="3"></circle>
+                </svg>
+                <div class="dropzone-text-main">Click or drop audio file here</div>
+                <div class="dropzone-text-sub">Binary buffer stored locally in your browser cache</div>
+              </div>
+              <div id="dropzoneSelected" class="dropzone-selected">
+                <div class="selected-file-info">
+                  <div class="selected-icon">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </div>
+                  <div>
+                    <div id="selectedFileName" class="selected-name">sample.mp3</div>
+                    <div id="selectedFileSize" class="selected-size">0.0 KB</div>
+                  </div>
+                </div>
+                <button type="button" id="previewSelectedAudioBtn" class="btn-secondary" style="padding: 4px 10px; font-size: 11px;">Preview ▶</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Title -->
+          <div class="form-group">
+            <label class="form-label">Button Title *</label>
+            <input type="text" id="soundTitleInput" class="form-input" placeholder="e.g. Bruh, Air Horn, Billy Madison Insult" required>
+          </div>
+
+          <!-- Macro Category (Single Primary Classification) -->
+          <div class="form-group">
+            <label class="form-label">Primary Category (Shows on top bar) *</label>
+            <input type="text" id="soundCategoryInput" class="form-input" list="categorySuggestions" placeholder="e.g. Memes, Gaming, Reactions, TV & Movies, Voice Lines, FX" required>
+            <datalist id="categorySuggestions">
+              <option value="Memes"></option>
+              <option value="Reactions"></option>
+              <option value="Gaming"></option>
+              <option value="TV & Movies"></option>
+              <option value="Voice Lines"></option>
+              <option value="FX"></option>
+            </datalist>
+          </div>
+
+          <!-- Hotkey & Profile Target -->
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Hotkey (1 Key)</label>
+              <input type="text" id="soundMnemonicInput" class="form-input" maxlength="2" placeholder="e.g. 1, B, Q" style="text-transform: uppercase; font-family: var(--font-mono);">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Target Profile</label>
+              <select id="soundProfileSelect" class="form-input" style="font-family: var(--font-mono); font-size: 12px;">
+                <!-- Populated dynamically -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Micro Facet Tags / Sub-Descriptors (Boxed chips) -->
+          <div class="form-group">
+            <label class="form-label">Sub-Tags / Types (Type comma or Enter to lock in, e.g. "Adam Sandler", "Scream")</label>
+            <div id="tagInputBox" class="tag-input-box">
+              <div id="tagChipsList" class="tag-chips-list"></div>
+              <input type="text" id="soundTagInput" class="tag-inline-input" placeholder="Type tag and press comma...">
+            </div>
+          </div>
+
+          <!-- Subtitle -->
+          <div class="form-group">
+            <label class="form-label">Description / Subtitle</label>
+            <input type="text" id="soundDescInput" class="form-input" placeholder="Short label displayed under the title">
+          </div>
+
+          <!-- Color theme with true color previews -->
+          <div class="form-group">
+            <label class="form-label">Border Accent Color</label>
+            <div class="color-chips">
+              <label class="color-chip-label">
+                <input type="radio" name="buttonColor" value="emerald" checked>
+                <div class="color-chip-box">Green</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="buttonColor" value="sky">
+                <div class="color-chip-box">Blue</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="buttonColor" value="purple">
+                <div class="color-chip-box">Purple</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="buttonColor" value="amber">
+                <div class="color-chip-box">Amber</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="buttonColor" value="rose">
+                <div class="color-chip-box">Red</div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelUploadBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Add to Soundboard</button>
+        </div>
+      </form>
+
+<!-- TAB 2: YOUTUBE URL IMPORT FORM -->
+      <form id="youtubeForm" style="display: none;">
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">YouTube Video or Shorts URL *</label>
+            <input type="url" id="ytUrlInput" class="form-input" placeholder="https://www.youtube.com/watch?v=..." required>
+            <span style="font-size: 11px; color: var(--text-dim);">Downloaded &amp; trimmed via your Resonance Bot container (max 45s clip).</span>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Start Time (sec, optional)</label>
+              <input type="number" id="ytStartInput" class="form-input" min="0" step="0.1" placeholder="e.g. 4.5">
+            </div>
+            <div class="form-group">
+              <label class="form-label">End Time (sec, optional)</label>
+              <input type="number" id="ytEndInput" class="form-input" min="0.1" step="0.1" placeholder="e.g. 8.0">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Button Title (Leave blank to use YouTube title)</label>
+            <input type="text" id="ytTitleInput" class="form-input" placeholder="Auto-filled from YouTube if blank">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Primary Category *</label>
+            <input type="text" id="ytCategoryInput" class="form-input" list="categorySuggestions" placeholder="e.g. Memes, Reactions, Gaming, FX" required>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Hotkey (1 Key)</label>
+              <input type="text" id="ytMnemonicInput" class="form-input" maxlength="2" placeholder="e.g. 1, B, Q" style="text-transform: uppercase; font-family: var(--font-mono);">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Target Profile</label>
+              <select id="ytProfileSelect" class="form-input" style="font-family: var(--font-mono); font-size: 12px;"></select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Sub-Tags / Types (Comma or Enter to lock in)</label>
+            <div id="ytTagInputBox" class="tag-input-box">
+              <div id="ytTagChipsList" class="tag-chips-list"></div>
+              <input type="text" id="ytSoundTagInput" class="tag-inline-input" placeholder="Type tag and press comma...">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description / Subtitle</label>
+            <input type="text" id="ytDescInput" class="form-input" placeholder="Short label displayed under the title">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Border Accent Color</label>
+            <div class="color-chips">
+              <label class="color-chip-label">
+                <input type="radio" name="ytButtonColor" value="emerald" checked>
+                <div class="color-chip-box">Green</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="ytButtonColor" value="sky">
+                <div class="color-chip-box">Blue</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="ytButtonColor" value="purple">
+                <div class="color-chip-box">Purple</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="ytButtonColor" value="amber">
+                <div class="color-chip-box">Amber</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="ytButtonColor" value="rose">
+                <div class="color-chip-box">Red</div>
+              </label>
+            </div>
+          </div>
+
+          <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
+            <input type="checkbox" id="ytAutoPlayCheckbox" checked style="accent-color: var(--brand);">
+            <span>Play sound immediately once downloaded</span>
+          </label>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelYoutubeBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" id="ytSubmitBtn" class="btn-primary">Download &amp; Add</button>
+        </div>
+      </form>
+
+      <!-- TAB 2: LIBRARY BROWSER -->
+      <div id="libraryBrowserSection" style="display: none; flex-direction: column; flex: 1;">
+        <div class="modal-body">
+          <div class="search-box">
+            <input type="text" id="librarySearchInput" class="search-input" placeholder="Filter library sounds..." style="padding-left: 14px;">
+          </div>
+          <div id="libraryCardsList" class="library-list">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="closeLibraryTabBtn" class="btn-secondary">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= UNLINK / DELETE PROMPT MODAL ================= -->
+  <div id="removePromptModal" class="modal-container">
+    <div class="modal-backdrop" id="removePromptBackdrop"></div>
+    <div class="modal-card" style="max-width: 440px;">
+      <div class="modal-header">
+        <h3 class="modal-title" id="removeSoundTitle">Remove Sound</h3>
+        <button id="closeRemovePromptBtn" class="btn-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="removeSoundDesc" style="font-size: 13px; color: var(--text-muted);">
+          Choose whether to remove this button from the active profile or permanently delete the audio asset from your library.
+        </p>
+        <div class="prompt-choices">
+          <button type="button" id="unlinkFromProfileBtn" class="prompt-choice-btn">
+            <div>
+              <div style="font-size: 13px; font-weight: 700; color: #fff;">Remove from Current Profile</div>
+              <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Preserves the audio file in your Master Library so you can re-add it anytime.</div>
+            </div>
+            <span style="font-family: var(--font-mono); font-size: 11px; color: var(--brand);">SHEET ONLY</span>
+          </button>
+
+          <button type="button" id="deletePermanentBtn" class="prompt-choice-btn danger">
+            <div>
+              <div style="font-size: 13px; font-weight: 700; color: var(--danger);">Delete Audio File Permanently</div>
+              <div style="font-size: 11px; color: var(--text-dim); margin-top: 2px;">Removes the sound and binary data completely from IndexedDB across all profiles.</div>
+            </div>
+            <span style="font-family: var(--font-mono); font-size: 11px; color: var(--danger);">DESTROY</span>
+          </button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="cancelRemoveBtn" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+<!-- ================= EDIT SOUND METADATA MODAL (Z-INDEX 100) ================= -->
+  <div id="editSoundModal" class="modal-container">
+    <div class="modal-backdrop" id="editSoundBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="modal-title">Edit Sound &amp; Volume</h3>
+            <p class="modal-sub">Update title, category, hotkeys, tags, volume, and profile sheets</p>
+          </div>
+        </div>
+        <button id="closeEditSoundModalBtn" class="btn-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="editSoundForm">
+        <div class="modal-body">
+          <!-- Saved Per-Sound Volume + Preview -->
+          <div class="form-group">
+            <label class="form-label">Saved Sound Volume (Remembered per sound)</label>
+            <div class="inline-vol-row">
+              <input type="range" id="editSoundVolSlider" min="0" max="1.5" step="0.05" value="1">
+              <span id="editSoundVolLabel" class="inline-vol-value">100%</span>
+              <button type="button" id="previewEditSoundBtn" class="btn-secondary" style="padding: 4px 10px; font-size: 11px;">Test ▶</button>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Button Title *</label>
+              <input type="text" id="editSoundTitleInput" class="form-input" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Primary Category *</label>
+              <input type="text" id="editSoundCategoryInput" class="form-input" list="categorySuggestions" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Hotkey (1 Key)</label>
+              <input type="text" id="editSoundMnemonicInput" class="form-input" maxlength="2" style="text-transform: uppercase; font-family: var(--font-mono);">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description / Subtitle</label>
+              <input type="text" id="editSoundDescInput" class="form-input">
+            </div>
+          </div>
+
+          <!-- Conditional Extraction Source Stamp -->
+          <div class="form-group" id="editSoundSourceGroup" style="display: none;">
+            <label class="form-label">Extraction Source</label>
+            <div style="display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,0.2); padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-md);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--text-dim)" stroke-width="2" style="flex-shrink: 0;">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              <a id="editSoundSourceLink" href="#" target="_blank" style="color: var(--brand); font-size: 12px; text-decoration: none; font-family: var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;"></a>
+              <span id="editSoundSourceTime" style="color: var(--text-muted); font-size: 11px; font-family: var(--font-mono); flex-shrink: 0; background: var(--bg-surface); padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border);"></span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Sub-Tags / Types (Comma or Enter to lock in)</label>
+            <div id="editTagInputBox" class="tag-input-box">
+              <div id="editTagChipsList" class="tag-chips-list"></div>
+              <input type="text" id="editSoundTagInput" class="tag-inline-input" placeholder="Type tag and press comma...">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Assigned Profile Sheets</label>
+            <div id="editSoundProfilesList" class="profile-checklist"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Border Accent Color</label>
+            <div class="color-chips">
+              <label class="color-chip-label">
+                <input type="radio" name="editButtonColor" value="emerald">
+                <div class="color-chip-box">Green</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="editButtonColor" value="sky">
+                <div class="color-chip-box">Blue</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="editButtonColor" value="purple">
+                <div class="color-chip-box">Purple</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="editButtonColor" value="amber">
+                <div class="color-chip-box">Amber</div>
+              </label>
+              <label class="color-chip-label">
+                <input type="radio" name="editButtonColor" value="rose">
+                <div class="color-chip-box">Red</div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelEditSoundBtn" class="btn-secondary">Cancel</button>
+          <button type="submit" class="btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= SETTINGS MODAL (Z-INDEX 100) ================= -->
+  <div id="settingsModal" class="modal-container">
+    <div class="modal-backdrop" id="settingsModalBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="modal-title">Settings & Routing</h3>
+            <p class="modal-sub">Audio engine and companion Discord Bot relay</p>
+          </div>
+        </div>
+        <button id="closeSettingsModalBtn" class="btn-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Audio Output Route</label>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <label style="display: flex; gap: 10px; padding: 12px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer;">
+              <input type="radio" name="routingMode" value="local" checked style="margin-top: 3px; accent-color: var(--brand);">
+              <div>
+                <div style="font-size: 13px; font-weight: 600; color: #fff;">Direct Browser Audio (Local / VoiceMeeter)</div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Outputs via local browser sound card. Route this browser tab into VoiceMeeter AUX or Virtual Cable for zero-latency audio.</div>
+              </div>
+            </label>
+
+            <label style="display: flex; gap: 10px; padding: 12px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer;">
+              <input type="radio" name="routingMode" value="bot" style="margin-top: 3px; accent-color: var(--brand);">
+              <div>
+                <div style="font-size: 13px; font-weight: 600; color: #fff;">Discord Bot Relay (HTTP API)</div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Dispatches play/stop commands and auto-caches audio to your companion Resonance Discord bot container.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="botSettingsSection" style="display: none; flex-direction: column; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Discord Bot Base URL</label>
+            <input type="url" id="botApiUrlInput" class="form-input" placeholder="http://127.0.0.1:8443" style="font-family: var(--font-mono);">
+            <span style="font-size: 11px; color: var(--text-dim);">Use <code style="color: var(--text-muted);">http://127.0.0.1:8443</code> locally or your server LAN IP.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Videology Extraction Service URL</label>
+            <input type="url" id="videologyApiUrlInput" class="form-input" placeholder="http://127.0.0.1:8445" style="font-family: var(--font-mono);">
+            <span style="font-size: 11px; color: var(--text-dim);">Handles standalone yt-dlp media extraction &amp; range slicing.</span>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Optional API Key (X-API-Key)</label>
+            <input type="password" id="botApiKeyInput" class="form-input" placeholder="Leave blank if API_KEY is empty in .env" style="font-family: var(--font-mono);">
+          </div>
+
+          <label style="display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer;">
+            <input type="checkbox" id="botLocalMonitorCheckbox" style="margin-top: 2px; accent-color: var(--brand);">
+            <span style="font-size: 12px; color: var(--text-muted);">
+              <strong style="color: #fff;">Also play audio locally in this browser</strong><br>
+              <span style="font-size: 11px;">Keep unchecked when you are in the same Discord VC so you don't hear a double echo.</span>
+            </span>
+          </label>
+
+          <div class="bot-diag-card">
+            <div id="botDiagStatusText" class="bot-diag-status">Click "Test Connection" to verify bot &amp; voice channel state.</div>
+            <div class="bot-diag-actions">
+              <button type="button" id="testBotConnBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">Test Connection</button>
+              <button type="button" id="syncLibraryToBotBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 12px; border-color: rgba(34, 197, 94, 0.4); color: var(--brand);">Sync Entire Library to Bot</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="saveSettingsBtn" class="btn-primary">Apply Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= EXPORT LIBRARY MODAL (Z-INDEX 100) ================= -->
+  <div id="exportLibraryModal" class="modal-container">
+    <div class="modal-backdrop" id="exportLibraryBackdrop"></div>
+    <div class="modal-card" style="max-width: 480px;">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </div>
+          <div>
+            <h3 class="modal-title">Export Soundboard Library</h3>
+            <p class="modal-sub">Packages audio binaries + library.json metadata into a portable .zip</p>
+          </div>
+        </div>
+        <button id="closeExportLibraryBtn" type="button" class="btn-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Export Scope</label>
+          <div class="transfer-choices">
+            <label class="transfer-choice-card">
+              <input type="radio" name="sbExportScope" value="all" checked>
+              <div>
+                <div class="transfer-choice-title">Entire Library (All Profiles)</div>
+                <div class="transfer-choice-desc">Exports every soundboard profile sheet and all custom audio assets.</div>
+              </div>
+            </label>
+            <label class="transfer-choice-card">
+              <input type="radio" name="sbExportScope" value="profile">
+              <div>
+                <div class="transfer-choice-title">Active Profile Only (<span id="exportActiveProfileName">Default</span>)</div>
+                <div class="transfer-choice-desc">Exports only effects assigned to the active profile sheet.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="exportLibrarySummary" class="transfer-summary-box"></div>
+        <div id="exportLibraryProgress" class="transfer-progress-text" style="display: none;"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="cancelExportLibraryBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="confirmExportLibraryBtn" class="btn-primary">Download .zip Archive</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= IMPORT LIBRARY MODAL (Z-INDEX 100) ================= -->
+  <div id="importLibraryModal" class="modal-container">
+    <div class="modal-backdrop" id="importLibraryBackdrop"></div>
+    <div class="modal-card" style="max-width: 500px;">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <div class="modal-icon-badge" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <div>
+            <h3 class="modal-title">Import Soundboard Library</h3>
+            <p class="modal-sub" id="importLibrarySubtitle">Review archive contents before restoring to IndexedDB</p>
+          </div>
+        </div>
+        <button id="closeImportLibraryBtn" type="button" class="btn-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div id="importLibrarySummary" class="transfer-summary-box"></div>
+
+        <div class="form-group">
+          <label class="form-label">Import Mode</label>
+          <div class="transfer-choices">
+            <label class="transfer-choice-card">
+              <input type="radio" name="sbImportMode" value="merge" checked>
+              <div>
+                <div class="transfer-choice-title">Merge with Current Library</div>
+                <div class="transfer-choice-desc">Keeps existing sounds and profiles; adds new items and updates matching IDs.</div>
+              </div>
+            </label>
+            <label class="transfer-choice-card">
+              <input type="radio" name="sbImportMode" value="replace">
+              <div>
+                <div class="transfer-choice-title">Replace Entire Library</div>
+                <div class="transfer-choice-desc">Clears existing custom sounds and replaces profiles with this archive.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <label id="importSyncBotRow" class="transfer-check-row" style="display: none;">
+          <input type="checkbox" id="importSyncBotCheckbox" checked>
+          <span>Sync imported sounds to Discord Bot audio cache immediately</span>
+        </label>
+
+        <div id="importLibraryProgress" class="transfer-progress-text" style="display: none;"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="cancelImportLibraryBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="confirmImportLibraryBtn" class="btn-primary">Import Library</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= JAVASCRIPT MODULES ================= -->
+  <script src="js/resonance-bridge.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
