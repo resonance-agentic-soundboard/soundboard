@@ -255,8 +255,8 @@
             <polyline points="17 8 12 3 7 8"></polyline>
             <line x1="12" y1="3" x2="12" y2="15"></line>
           </svg>
-          Import Library (.zip / .json)
-          <input type="file" id="importDataInput" accept=".zip,.json" style="display: none;">
+          Import Library (.zip)
+          <input type="file" id="importDataInput" accept=".zip" style="display: none;">
         </label>
         <button id="resetDemoBtn" class="data-btn btn-reset">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -312,10 +312,9 @@
 
       <!-- Navigation Tabs: Upload vs Pick from Master Library -->
       <div class="modal-tabs">
-  	<button id="tabUploadBtn" type="button" class="modal-tab-btn active">Upload Audio File</button>
-  	<button id="tabYoutubeBtn" type="button" class="modal-tab-btn">YouTube URL</button>
-  	<button id="tabLibraryBtn" type="button" class="modal-tab-btn">Pick from Master Library (<span id="libraryTotalCount">0</span>)</button>
-</div>
+        <button id="tabUploadBtn" type="button" class="modal-tab-btn active">Upload Audio File</button>
+        <button id="tabLibraryBtn" type="button" class="modal-tab-btn">Pick from Master Library (<span id="libraryTotalCount">0</span>)</button>
+      </div>
 
       <!-- TAB 1: UPLOAD FORM -->
       <form id="uploadForm">
@@ -397,7 +396,20 @@
           <!-- Subtitle -->
           <div class="form-group">
             <label class="form-label">Description / Subtitle</label>
+          <div class="form-group">
+            <label class="form-label">Description / Subtitle</label>
             <input type="text" id="soundDescInput" class="form-input" placeholder="Short label displayed under the title">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Source URL (Optional)</label>
+              <input type="url" id="soundSourceUrlInput" class="form-input" placeholder="https://youtube.com/...">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Clip Window (Optional)</label>
+              <input type="text" id="soundSourceWindowInput" class="form-input" placeholder="e.g. 01:12 - 01:16">
+            </div>
           </div>
 
           <!-- Color theme with true color previews -->
@@ -431,98 +443,6 @@
         <div class="modal-footer">
           <button type="button" id="cancelUploadBtn" class="btn-secondary">Cancel</button>
           <button type="submit" class="btn-primary">Add to Soundboard</button>
-        </div>
-      </form>
-
-<!-- TAB 2: YOUTUBE URL IMPORT FORM -->
-      <form id="youtubeForm" style="display: none;">
-        <div class="modal-body">
-          <div class="form-group">
-            <label class="form-label">YouTube Video or Shorts URL *</label>
-            <input type="url" id="ytUrlInput" class="form-input" placeholder="https://www.youtube.com/watch?v=..." required>
-            <span style="font-size: 11px; color: var(--text-dim);">Downloaded &amp; trimmed via your Resonance Bot container (max 45s clip).</span>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Start Time (sec, optional)</label>
-              <input type="number" id="ytStartInput" class="form-input" min="0" step="0.1" placeholder="e.g. 4.5">
-            </div>
-            <div class="form-group">
-              <label class="form-label">End Time (sec, optional)</label>
-              <input type="number" id="ytEndInput" class="form-input" min="0.1" step="0.1" placeholder="e.g. 8.0">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Button Title (Leave blank to use YouTube title)</label>
-            <input type="text" id="ytTitleInput" class="form-input" placeholder="Auto-filled from YouTube if blank">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Primary Category *</label>
-            <input type="text" id="ytCategoryInput" class="form-input" list="categorySuggestions" placeholder="e.g. Memes, Reactions, Gaming, FX" required>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Hotkey (1 Key)</label>
-              <input type="text" id="ytMnemonicInput" class="form-input" maxlength="2" placeholder="e.g. 1, B, Q" style="text-transform: uppercase; font-family: var(--font-mono);">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Target Profile</label>
-              <select id="ytProfileSelect" class="form-input" style="font-family: var(--font-mono); font-size: 12px;"></select>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Sub-Tags / Types (Comma or Enter to lock in)</label>
-            <div id="ytTagInputBox" class="tag-input-box">
-              <div id="ytTagChipsList" class="tag-chips-list"></div>
-              <input type="text" id="ytSoundTagInput" class="tag-inline-input" placeholder="Type tag and press comma...">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Description / Subtitle</label>
-            <input type="text" id="ytDescInput" class="form-input" placeholder="Short label displayed under the title">
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Border Accent Color</label>
-            <div class="color-chips">
-              <label class="color-chip-label">
-                <input type="radio" name="ytButtonColor" value="emerald" checked>
-                <div class="color-chip-box">Green</div>
-              </label>
-              <label class="color-chip-label">
-                <input type="radio" name="ytButtonColor" value="sky">
-                <div class="color-chip-box">Blue</div>
-              </label>
-              <label class="color-chip-label">
-                <input type="radio" name="ytButtonColor" value="purple">
-                <div class="color-chip-box">Purple</div>
-              </label>
-              <label class="color-chip-label">
-                <input type="radio" name="ytButtonColor" value="amber">
-                <div class="color-chip-box">Amber</div>
-              </label>
-              <label class="color-chip-label">
-                <input type="radio" name="ytButtonColor" value="rose">
-                <div class="color-chip-box">Red</div>
-              </label>
-            </div>
-          </div>
-
-          <label style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); cursor: pointer;">
-            <input type="checkbox" id="ytAutoPlayCheckbox" checked style="accent-color: var(--brand);">
-            <span>Play sound immediately once downloaded</span>
-          </label>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" id="cancelYoutubeBtn" class="btn-secondary">Cancel</button>
-          <button type="submit" id="ytSubmitBtn" class="btn-primary">Download &amp; Add</button>
         </div>
       </form>
 
@@ -717,8 +637,8 @@
             </svg>
           </div>
           <div>
-            <h3 class="modal-title">Settings & Routing</h3>
-            <p class="modal-sub">Audio engine and companion Discord Bot relay</p>
+            <h3 class="modal-title">Settings &amp; Output</h3>
+            <p class="modal-sub">Playback routing and Soundboard API credentials</p>
           </div>
         </div>
         <button id="closeSettingsModalBtn" class="btn-icon">
@@ -731,58 +651,43 @@
 
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Audio Output Route</label>
+          <label class="form-label">Audio Output Mode</label>
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <label style="display: flex; gap: 10px; padding: 12px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer;">
-              <input type="radio" name="routingMode" value="local" checked style="margin-top: 3px; accent-color: var(--brand);">
+              <input type="radio" name="outputMode" value="local" checked style="margin-top: 3px; accent-color: var(--brand);">
               <div>
-                <div style="font-size: 13px; font-weight: 600; color: #fff;">Direct Browser Audio (Local / VoiceMeeter)</div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Outputs via local browser sound card. Route this browser tab into VoiceMeeter AUX or Virtual Cable for zero-latency audio.</div>
+                <div style="font-size: 13px; font-weight: 600; color: #fff;">Local Browser Audio</div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Plays audio directly in this browser tab (e.g. VoiceMeeter / local speakers).</div>
               </div>
             </label>
 
             <label style="display: flex; gap: 10px; padding: 12px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer;">
-              <input type="radio" name="routingMode" value="bot" style="margin-top: 3px; accent-color: var(--brand);">
+              <input type="radio" name="outputMode" value="external" style="margin-top: 3px; accent-color: var(--brand);">
               <div>
-                <div style="font-size: 13px; font-weight: 600; color: #fff;">Discord Bot Relay (HTTP API)</div>
-                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Dispatches play/stop commands and auto-caches audio to your companion Resonance Discord bot container.</div>
+                <div style="font-size: 13px; font-weight: 600; color: #fff;">External Consumers Only (API / WebSocket)</div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Emits trigger events to connected bots/apps without playing locally in this tab.</div>
+              </div>
+            </label>
+
+            <label style="display: flex; gap: 10px; padding: 12px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer;">
+              <input type="radio" name="outputMode" value="both" style="margin-top: 3px; accent-color: var(--brand);">
+              <div>
+                <div style="font-size: 13px; font-weight: 600; color: #fff;">Both (Local Monitor + External Consumers)</div>
+                <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Emits trigger events to connected bots/apps and monitors locally in this tab.</div>
               </div>
             </label>
           </div>
         </div>
 
-        <div id="botSettingsSection" style="display: none; flex-direction: column; gap: 12px;">
-          <div class="form-group">
-            <label class="form-label">Discord Bot Base URL</label>
-            <input type="url" id="botApiUrlInput" class="form-input" placeholder="http://127.0.0.1:8443" style="font-family: var(--font-mono);">
-            <span style="font-size: 11px; color: var(--text-dim);">Use <code style="color: var(--text-muted);">http://127.0.0.1:8443</code> locally or your server LAN IP.</span>
-          </div>
+        <div class="form-group">
+          <label class="form-label">Optional API Key (X-API-Key)</label>
+          <input type="password" id="apiKeyInput" class="form-input" placeholder="Leave blank if API_KEY is not set on server" style="font-family: var(--font-mono);">
+        </div>
 
-          <div class="form-group">
-            <label class="form-label">Videology Extraction Service URL</label>
-            <input type="url" id="videologyApiUrlInput" class="form-input" placeholder="http://127.0.0.1:8445" style="font-family: var(--font-mono);">
-            <span style="font-size: 11px; color: var(--text-dim);">Handles standalone yt-dlp media extraction &amp; range slicing.</span>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Optional API Key (X-API-Key)</label>
-            <input type="password" id="botApiKeyInput" class="form-input" placeholder="Leave blank if API_KEY is empty in .env" style="font-family: var(--font-mono);">
-          </div>
-
-          <label style="display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; background: var(--bg-base); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer;">
-            <input type="checkbox" id="botLocalMonitorCheckbox" style="margin-top: 2px; accent-color: var(--brand);">
-            <span style="font-size: 12px; color: var(--text-muted);">
-              <strong style="color: #fff;">Also play audio locally in this browser</strong><br>
-              <span style="font-size: 11px;">Keep unchecked when you are in the same Discord VC so you don't hear a double echo.</span>
-            </span>
-          </label>
-
-          <div class="bot-diag-card">
-            <div id="botDiagStatusText" class="bot-diag-status">Click "Test Connection" to verify bot &amp; voice channel state.</div>
-            <div class="bot-diag-actions">
-              <button type="button" id="testBotConnBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">Test Connection</button>
-              <button type="button" id="syncLibraryToBotBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 12px; border-color: rgba(34, 197, 94, 0.4); color: var(--brand);">Sync Entire Library to Bot</button>
-            </div>
+        <div class="bot-diag-card">
+          <div id="serverDiagStatusText" class="bot-diag-status">Click "Check Server Health" to verify API &amp; WebSocket listeners.</div>
+          <div class="bot-diag-actions">
+            <button type="button" id="testServerConnBtn" class="btn-secondary" style="padding: 6px 12px; font-size: 12px;">Check Server Health</button>
           </div>
         </div>
       </div>

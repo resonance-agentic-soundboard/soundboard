@@ -1,14 +1,7 @@
-import {
-  APP_STATE,
-  DEFAULT_PROFILES,
-  DEFAULT_PRESET_SOUNDS,
-  saveProfilesToStorage,
-  getSoundProfiles
-} from './core.js';
-import { storage } from './storage.js';
+import { APP_STATE, getSoundProfiles } from './core.js';
+import { api } from './api_client.js';
 import { escapeHtml, bindArmedAction, showToast } from './ui_helpers.js';
 import { refreshSoundboardView } from './grid_view.js';
-import { syncSoundboardProfileToBot } from './bot_relay.js';
 
 const hamburgerBtn = document.getElementById('hamburgerBtn');
 const drawerBackdrop = document.getElementById('drawerBackdrop');
@@ -51,15 +44,18 @@ export function renderProfiles() {
       <span class="profile-btn-name">${escapeHtml(p.name)}</span>
       ${isCurrent ? '<span style="font-size: 10px; color: var(--brand); flex-shrink: 0;">ACTIVE</span>' : ''}
     `;
-    btn.onclick = () => {
-      APP_STATE.profile = p.id;
-      APP_STATE.selectedTags.clear();
-      APP_STATE.activeCategory = 'all';
-      saveProfilesToStorage();
-      renderProfiles();
-      refreshSoundboardView();
-      syncSoundboardProfileToBot();
-      showToast(`Switched to "${p.name}"`, 'info');
+    btn.onclick = async () => {
+      try {
+        await api.updatePlaybackState({ activeProfileId: p.id });
+        APP_STATE.profile = p.id;
+        APP_STATE.selectedTags.clear();
+        APP_STATE.activeCategory = 'all';
+        renderProfiles();
+        refreshSoundboardView();
+        showToast(`Switched to "${p.name}"`, 'info');
+      } catch (err) {
+        showToast(`Failed to switch profile: ${err.message}`, 'error');
+      }
     };
     row.appendChild(btn);
 
@@ -80,34 +76,30 @@ export function renderProfiles() {
       defaultHtml: defaultIconHtml,
       disableOnConfirm: true,
       onConfirm: async () => {
-        const savePromises = [];
-        APP_STATE.sounds.forEach(s => {
-          const profs = getSoundProfiles(s);
-          if (profs.includes(p.id)) {
-            s.profiles = profs.filter(id => id !== p.id);
-            if (!s.isBuiltin) savePromises.push(storage.saveSound(s));
+        try {
+          await api.deleteProfile(p.id);
+          const unlinkUpdates = APP_STATE.sounds
+            .filter(s => getSoundProfiles(s).includes(p.id))
+            .map(s => {
+              const nextProfs = getSoundProfiles(s).filter(id => id !== p.id);
+              s.profiles = nextProfs;
+              return api.updateSound(s.id, { profiles: nextProfs });
+            });
+          await Promise.all(unlinkUpdates);
+
+          APP_STATE.profiles = APP_STATE.profiles.filter(item => item.id !== p.id);
+          if (APP_STATE.profile === p.id && APP_STATE.profiles.length > 0) {
+            APP_STATE.profile = APP_STATE.profiles[0].id;
           }
-        });
-        await Promise.all(savePromises);
-
-        APP_STATE.profiles = APP_STATE.profiles.filter(item => item.id !== p.id);
-
-        if (APP_STATE.profiles.length === 0) {
-          const freshId = 'prof_' + Date.now().toString(36);
-          APP_STATE.profiles = [{ id: freshId, name: 'Default Profile' }];
-          APP_STATE.profile = freshId;
-        } else if (APP_STATE.profile === p.id) {
-          APP_STATE.profile = APP_STATE.profiles[0].id;
+          APP_STATE.selectedTags.clear();
+          APP_STATE.activeCategory = 'all';
+          renderProfiles();
+          refreshSoundboardView();
+          showToast(`Deleted profile sheet "${p.name}"`, 'info');
+        } catch (err) {
+          showToast(`Cannot delete profile: ${err.message}`, 'error');
         }
-
-        APP_STATE.selectedTags.clear();
-        APP_STATE.activeCategory = 'all';
-        saveProfilesToStorage();
-        renderProfiles();
-        refreshSoundboardView();
-        syncSoundboardProfileToBot();
-        showToast(`Deleted profile sheet "${p.name}"`, 'info');
-      }
+      },
     });
 
     row.appendChild(delBtn);
@@ -130,36 +122,27 @@ export function initProfilesDrawer() {
     newProfileForm.style.display = 'none';
   });
 
-  createProfileSubmitBtn.addEventListener('click', () => {
+  createProfileSubmitBtn.addEventListener('click', async () => {
     const name = newProfileNameInput.value.trim();
     if (!name) return;
-    const newId = 'prof_' + Date.now().toString(36);
-    APP_STATE.profiles.push({ id: newId, name });
-    APP_STATE.profile = newId;
-    APP_STATE.selectedTags.clear();
-    APP_STATE.activeCategory = 'all';
-    saveProfilesToStorage();
-    newProfileForm.style.display = 'none';
-    renderProfiles();
-    refreshSoundboardView();
-    syncSoundboardProfileToBot();
-    showToast(`Created & switched to fresh profile "${name}"`, 'info');
-  });
-
-  document.getElementById('resetDemoBtn').addEventListener('click', async () => {
-    if (confirm('Reset to factory preset sounds? All custom uploaded audio will be cleared.')) {
-      await storage.clearAll();
-      APP_STATE.sounds = [...DEFAULT_PRESET_SOUNDS];
-      APP_STATE.profiles = [...DEFAULT_PROFILES];
-      APP_STATE.profile = 'default';
+    try {
+      const created = await api.createProfile(name);
+      await api.updatePlaybackState({ activeProfileId: created.id });
+      APP_STATE.profiles.push(created);
+      APP_STATE.profile = created.id;
       APP_STATE.selectedTags.clear();
       APP_STATE.activeCategory = 'all';
-      saveProfilesToStorage();
+      newProfileForm.style.display = 'none';
       renderProfiles();
       refreshSoundboardView();
-      syncSoundboardProfileToBot();
-      showToast('Reset to default factory sounds', 'info');
-      closeDrawer();
+      showToast(`Created & switched to "${name}"`, 'info');
+    } catch (err) {
+      showToast(`Failed to create profile: ${err.message}`, 'error');
     }
   });
+
+  const resetBtn = document.getElementById('resetDemoBtn');
+  if (resetBtn) {
+    resetBtn.style.display = 'none';
+  }
 }

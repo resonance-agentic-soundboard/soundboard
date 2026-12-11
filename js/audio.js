@@ -32,7 +32,7 @@ export class AudioEngine {
   updateStopButtonState() {
     const panicBtn = document.getElementById('panicStopBtn');
     if (!panicBtn) return;
-    if (this.activeVoices.size > 0 || APP_STATE.routingMode === 'bot') {
+    if (this.activeVoices.size > 0 || APP_STATE.outputMode === 'external' || APP_STATE.outputMode === 'both') {
       panicBtn.classList.add('is-active');
     } else {
       panicBtn.classList.remove('is-active');
@@ -100,15 +100,22 @@ export class AudioEngine {
         }
         if (onComplete) onComplete();
       }, duration * 1000);
-    } else if (soundItem.audioData) {
+    } else if (soundItem.audioUrl) {
       let buffer = this.audioBuffers.get(soundItem.id);
       if (!buffer) {
         try {
-          const arrayBuf = await this.base64ToArrayBuffer(soundItem.audioData);
+          const headers = {};
+          if (APP_STATE.apiKey && APP_STATE.apiKey.trim()) {
+            headers['X-API-Key'] = APP_STATE.apiKey.trim();
+          }
+          const res = await fetch(soundItem.audioUrl, { headers });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const arrayBuf = await res.arrayBuffer();
           buffer = await this.ctx.decodeAudioData(arrayBuf);
           this.audioBuffers.set(soundItem.id, buffer);
         } catch (err) {
-          showToast('Failed to decode audio file', 'error');
+          showToast('Failed to load audio stream', 'error');
+          if (onComplete) onComplete();
           return;
         }
       }
@@ -355,81 +362,6 @@ export class AudioEngine {
       }
     }
     return length;
-  }
-
-  async renderBuiltinToWavDataUrl(synthType) {
-    if (this.renderedSynthWavCache.has(synthType)) {
-      return this.renderedSynthWavCache.get(synthType);
-    }
-    const sampleRate = 48000;
-    const duration = this.getSynthDuration(synthType);
-    const frameCount = Math.ceil(sampleRate * duration);
-    const offlineCtx = new OfflineAudioContext(1, frameCount, sampleRate);
-    this.playProceduralSound(offlineCtx, synthType, offlineCtx.destination, []);
-    const renderedBuffer = await offlineCtx.startRendering();
-    const wavDataUrl = this.audioBufferToWavDataUrl(renderedBuffer);
-    this.renderedSynthWavCache.set(synthType, wavDataUrl);
-    return wavDataUrl;
-  }
-
-  audioBufferToWavDataUrl(buffer) {
-    const numChannels = buffer.numberOfChannels;
-    const sampleRate = buffer.sampleRate;
-    const length = buffer.length * numChannels * 2;
-    const arrayBuffer = new ArrayBuffer(44 + length);
-    const view = new DataView(arrayBuffer);
-
-    const writeString = (offset, str) => {
-      for (let i = 0; i < str.length; i++) {
-        view.setUint8(offset + i, str.charCodeAt(i));
-      }
-    };
-
-    writeString(0, 'RIFF');
-    view.setUint32(4, 36 + length, true);
-    writeString(8, 'WAVE');
-    writeString(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, numChannels, true);
-    view.setUint32(24, sampleRate, true);
-    view.setUint32(28, sampleRate * numChannels * 2, true);
-    view.setUint16(32, numChannels * 2, true);
-    view.setUint16(34, 16, true);
-    writeString(36, 'data');
-    view.setUint32(40, length, true);
-
-    let offset = 44;
-    const channelData = buffer.getChannelData(0);
-    for (let i = 0; i < channelData.length; i++) {
-      const sample = Math.max(-1, Math.min(1, channelData[i]));
-      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true);
-      offset += 2;
-    }
-
-    const bytes = new Uint8Array(arrayBuffer);
-    let binary = '';
-    const chunkSize = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunkSize) {
-      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
-    }
-    return 'data:audio/wav;base64,' + window.btoa(binary);
-  }
-
-  base64ToArrayBuffer(base64) {
-    return new Promise((resolve, reject) => {
-      try {
-        const binaryString = window.atob(base64.split(',')[1] || base64);
-        const len = binaryString.length;
-        const bytes = new Uint8Array(len);
-        for (let i = 0; i < len; i++) {
-          bytes[i] = binaryString.charCodeAt(i);
-        }
-        resolve(bytes.buffer);
-      } catch (e) {
-        reject(e);
-      }
-    });
   }
 }
 

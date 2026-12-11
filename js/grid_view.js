@@ -7,7 +7,8 @@ import {
 } from './core.js';
 import { audio } from './audio.js';
 import { escapeHtml, showToast } from './ui_helpers.js';
-import { triggerSoundPlayback, dispatchBotStop } from './bot_relay.js';
+import { triggerSoundPlayback, dispatchExternalStop } from './playback.js';
+import { api } from './api_client.js';
 
 const soundGrid = document.getElementById('soundGrid');
 const emptyState = document.getElementById('emptyState');
@@ -353,13 +354,14 @@ export function initGridAndFilters({ onEditSound, onRemoveSound }) {
     APP_STATE.stackMode = !APP_STATE.stackMode;
     stackModeToggle.classList.toggle('stack-active', APP_STATE.stackMode);
     stackStatusText.textContent = APP_STATE.stackMode ? 'STACK' : 'CUT';
+    api.updatePlaybackState({ stackMode: APP_STATE.stackMode }).catch(() => {});
     showToast(APP_STATE.stackMode ? 'Stack Mode ON (Overlapping)' : 'Cut Mode ON (Exclusive)', 'info');
   });
 
   panicStopBtn.addEventListener('click', () => {
     audio.stopAll();
-    if (APP_STATE.routingMode === 'bot') {
-      dispatchBotStop();
+    if (APP_STATE.outputMode === 'external' || APP_STATE.outputMode === 'both') {
+      dispatchExternalStop();
     }
     if (window.parent && window.parent !== window) {
       try {
@@ -378,5 +380,6 @@ export function initGridAndFilters({ onEditSound, onRemoveSound }) {
     APP_STATE.masterVolume = val;
     audio.setMasterVolume(val);
     masterVolLabel.textContent = `${Math.round(val * 100)}%`;
+    api.updatePlaybackState({ masterVolume: val }).catch(() => {});
   });
 }

@@ -1,14 +1,13 @@
 import {
   APP_STATE,
-  getBotBaseUrl,
   getSoundProfiles,
   getSoundCategory,
   getSoundTags,
   getSoundVolume
 } from './core.js';
-import { storage } from './storage.js';
+import { api } from './api_client.js';
 import { escapeHtml, showToast, createTagChipController } from './ui_helpers.js';
-import { cacheSoundToBot, deleteSoundFromBot, triggerSoundPlayback } from './bot_relay.js';
+import { triggerSoundPlayback } from './playback.js';
 import { refreshSoundboardView } from './grid_view.js';
 
 // Unlink / Delete Prompt Modal
@@ -80,9 +79,10 @@ export function openEditSoundModal(sound) {
     const timeEl = document.getElementById('editSoundSourceTime');
     linkEl.href = /^https?:\/\//i.test(sound.sourceUrl) ? sound.sourceUrl : '#';
     linkEl.textContent = sound.sourceUrl;
-    if (sound.sourceTime) {
+    const sourceWindow = sound.sourceWindow || sound.sourceTime;
+    if (sourceWindow) {
       timeEl.style.display = 'inline-block';
-      timeEl.textContent = sound.sourceTime;
+      timeEl.textContent = sourceWindow;
     } else {
       timeEl.style.display = 'none';
     }
@@ -129,34 +129,31 @@ export function initSoundModals() {
     const currentProfile = APP_STATE.profile;
     const profs = getSoundProfiles(sound);
 
-    sound.profiles = profs.filter(id => id !== currentProfile && id !== '*');
-    if (!sound.isBuiltin) await storage.saveSound(sound);
-
-    if (APP_STATE.routingMode === 'bot') {
-      const baseUrl = getBotBaseUrl();
-      if (baseUrl) {
-        cacheSoundToBot(baseUrl, sound).catch(() => {});
-      }
+    const nextProfiles = profs.filter(id => id !== currentProfile && id !== '*');
+    try {
+      const updated = await api.updateSound(sound.id, { profiles: nextProfiles });
+      Object.assign(sound, updated);
+      refreshSoundboardView();
+      closeRemovePrompt();
+      showToast('Removed from this profile sheet (Remains in Library)', 'info');
+    } catch (err) {
+      showToast(`Failed to update sound: ${err.message}`, 'error');
     }
-
-    refreshSoundboardView();
-    closeRemovePrompt();
-    showToast('Removed from this profile sheet (Remains in Library)', 'info');
   });
 
   deletePermanentBtn.addEventListener('click', async () => {
     if (!soundTargetedForRemoval) return;
     const sound = soundTargetedForRemoval;
 
-    if (!sound.isBuiltin) {
-      await storage.deleteSound(sound.id);
+    try {
+      await api.deleteSound(sound.id);
+      APP_STATE.sounds = APP_STATE.sounds.filter(s => s.id !== sound.id);
+      refreshSoundboardView();
+      closeRemovePrompt();
+      showToast(`Permanently deleted "${sound.title}" from library`, 'info');
+    } catch (err) {
+      showToast(`Failed to delete sound: ${err.message}`, 'error');
     }
-    APP_STATE.sounds = APP_STATE.sounds.filter(s => s.id !== sound.id);
-    await deleteSoundFromBot(sound.id);
-
-    refreshSoundboardView();
-    closeRemovePrompt();
-    showToast(`Permanently deleted "${sound.title}" from library`, 'info');
   });
 
   editSoundVolSlider.addEventListener('input', () => {
@@ -196,17 +193,23 @@ export function initSoundModals() {
     const selectedProfs = Array.from(editSoundProfilesList.querySelectorAll('input:checked')).map(cb => cb.value);
     editedSound.profiles = selectedProfs;
 
-    await storage.saveSound(editedSound);
-
-    if (APP_STATE.routingMode === 'bot') {
-      const baseUrl = getBotBaseUrl();
-      if (baseUrl) {
-        cacheSoundToBot(baseUrl, editedSound).catch(() => {});
-      }
+    try {
+      const updated = await api.updateSound(editedSound.id, {
+        title: editedSound.title,
+        category: editedSound.category,
+        mnemonic: editedSound.mnemonic,
+        desc: editedSound.desc,
+        volume: editedSound.volume,
+        tags: editedTags,
+        color: editedSound.color,
+        profiles: selectedProfs,
+      });
+      Object.assign(editedSound, updated);
+      refreshSoundboardView();
+      closeEditSoundModal();
+      showToast(`Saved "${editedSound.title}" (${Math.round(editedSound.volume * 100)}% vol)`, 'info');
+    } catch (err) {
+      showToast(`Failed to save sound: ${err.message}`, 'error');
     }
-
-    refreshSoundboardView();
-    closeEditSoundModal();
-    showToast(`Saved "${editedSound.title}" (${Math.round(editedSound.volume * 100)}% vol)`, 'info');
   });
 }
